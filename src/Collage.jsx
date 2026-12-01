@@ -61,6 +61,13 @@ function Collage() {
     if (selectedId === id) setSelectedId(null);
   }
 
+  // clear cart
+    function clearCart() {
+      if (!window.confirm("Remove everything from your cart and collage?")) return;
+      setItems([]);
+      setSelectedId(null);
+    }
+
   /* Moving an image that is already in the collage */
   function startMove(e, item) {
     e.stopPropagation();
@@ -74,6 +81,7 @@ function Collage() {
       itemX: item.x,
       itemY: item.y,
       size: SIZE * item.scale, /* NEW: current width, so it stays inside the board */
+      height: e.currentTarget.offsetHeight,
     };
   }
 
@@ -82,7 +90,7 @@ function Collage() {
     if (!drag) return;
     const rect = boardRef.current.getBoundingClientRect();
     const x = clamp(drag.itemX + e.clientX - drag.startX, 0, Math.max(0, rect.width - drag.size));
-    const y = clamp(drag.itemY + e.clientY - drag.startY, 0, Math.max(0, rect.height - drag.size));
+        const y = clamp(drag.itemY + e.clientY - drag.startY, 0, Math.max(0, rect.height - drag.height));
     setItems((current) =>
       current.map((item) =>
         item.product.id === drag.id ? { ...item, x, y } : item
@@ -271,7 +279,16 @@ function Collage() {
             </ul>
           )}
 
-          <p className="mt-4 border-t pt-3 text-right font-bold">Total: {totalText}</p>
+                   <div className="mt-4 flex items-center justify-between border-t pt-3">
+            <button
+              onClick={clearCart}
+              disabled={items.length === 0}
+              className="cursor-pointer rounded border border-red-600 px-3 py-1 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-default disabled:opacity-40"
+            >
+              Clear cart
+            </button>
+            <p className="font-bold">Total: {totalText}</p>
+          </div>
         </div>
       )}
 

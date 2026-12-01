@@ -185,7 +185,9 @@ function Layout() {
           <li>
             <Link to="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
           </li>
-          <li>Settings</li>
+          <li>
+            <Link to="/settings" onClick={() => setMenuOpen(false)}>Settings</Link>
+          </li>
         </ul>
       </aside>
 
