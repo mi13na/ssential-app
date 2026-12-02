@@ -5,12 +5,12 @@ import { Routes, Route } from "react-router-dom";
 import Layout from "./Layout";
 import ProtectedRoute from "./ProtectedRoute";
 import Shop from "./pages/Shop";
-import Inventory from "./pages/Inventory";
 import Wishlist from "./pages/Wishlist";
 import Login from "./pages/Login";
 import { useAuth } from "./auth/useAuth";
 import { db } from "./firebase";
 import { useFirestoreCollection } from "./hooks/useFirestoreCollection";
+import { deleteMyAccount } from "./auth/deleteAccount";
 
 function App() {
   const [wishlistActionError, setWishlistActionError] = useState("");
@@ -75,7 +75,9 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route element={<Layout />}>
+            <Route
+        element={<Layout wishlist={wishlist} toggleWishlist={toggleWishlist} />}
+      >
         <Route
           path="/"
           element={
@@ -93,11 +95,10 @@ function App() {
             element={
               <Settings
                 clearWishlist={clearWishlist}
-                deleteAccount={async () => alert("delete account (placeholder)")}
+                deleteAccount={deleteMyAccount}
               />
             }
           />
-          <Route path="/inventory" element={<Inventory />} />
           <Route
             path="/wishlist"
             element={
