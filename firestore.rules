@@ -3,13 +3,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /products/{productId} {
-      allow read: if request.auth != null;
+      allow read: if true;
       allow write: if false;
     }
 
-    match /products/{productId}/priceHistory/{entryId} {
-      allow read: if request.auth != null;
-      allow write: if false;
+    match /products/{productId}/priceHistory/{day} {
+      allow read: if true;
     }
 
     match /users/{uid}/{document=**} {

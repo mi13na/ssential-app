@@ -26,7 +26,7 @@ function Login() {
   return (
     <div className="flex h-screen items-center justify-center bg-neutral-500 p-4">
       <div className="w-full max-w-sm rounded bg-white p-8 text-center">
-        <h1 className="text-3xl font-bold">ssential app</h1>
+        <h1 className="text-3xl font-bold">SSential</h1>
         <p className="mt-3 text-neutral-700">
           Browse clothing from SSENSE in one place and save your favorites to a wishlist.
         </p>
