@@ -1,90 +1,14 @@
-// import ProductCard from "../ProductCard";
-
-// const products = [
-//   // placeholder images from picsum.photos
-//   { id: 1, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262268M192003_1.jpg", price: "$10.00" },
-//   { id: 2, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262236F093000_1.jpg", price: "$10.00" },
-//   { id: 3, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/261129F069027_1.jpg", price: "$10.00" },
-//   { id: 4, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262236F110010_1.jpg", price: "$10.00" },
-//   { id: 5, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262236F054013_1.jpg", price: "$10.00" },
-//   { id: 6, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262236F054007_1.jpg", price: "$10.00" },
-//   { id: 7, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262600F062001_1.jpg", price: "$10.00" },
-//   { id: 8, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/261187F060001_1.jpg", price: "$10.00" },
-//   { id: 9, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/261314F109021_1.jpg", price: "$10.00" },
-//   { id: 10, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262581F100004_1.jpg", price: "$10.00" },
-//   { id: 11, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262260M201005_1.jpg", price: "$10.00" },
-//   { id: 12, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_480,q_85/262487M202000_1.jpg", price: "$10.00" },
-//   { id: 13, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262154F110006_1.jpg", price: "$10.00" },
-//   { id: 14, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262236F052002_1.jpg", price: "$10.00" },
-//   { id: 15, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262236F110010_1.jpg", price: "$10.00" },
-//   { id: 16, image: "https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_south,ar_2:3/f_auto,c_limit,w_384,q_85/262236F059000_1.jpg", price: "$10.00" },
-// ];
-
-// function Shop() {
-//   return (
-//     <>
-//       <input
-//         type="text"
-//         placeholder="Search..."
-//         className="mb-4 h-10 w-full rounded bg-neutral-400 px-3 placeholder-neutral-600 outline-none"
-//       />
-
-//       <div className="mx-auto grid max-w-5xl grid-cols-4 gap-4">
-//         {products.map((p) => (
-//           <ProductCard key={p.id} image={p.image} price={p.price} />
-//         ))}
-//       </div>
-//     </>
-//   );
-// }
-
-// export default Shop;
-
-// import { useState } from "react";
-// import ProductCard from "../ProductCard";
-// import ProductModal from "../ProductModal";
-// import products from "../products";
-
-// function Shop({ wishlist, toggleWishlist }) {
-//   const [selected, setSelected] = useState(null);
-
-//   return (
-//     <>
-//       <input
-//         type="text"
-//         placeholder="Search..."
-//         className="mx-auto mb-4 block w-full max-w-5xl rounded bg-white p-2"
-//       />
-
-//       <div className="mx-auto grid max-w-5xl grid-cols-4 gap-4">
-//         {products.map((product) => (
-//           <ProductCard
-//             key={product.id}
-//             image={product.image}
-//             price={product.price}
-//             isWishlisted={wishlist.includes(product.id)}
-//             onToggleWishlist={() => toggleWishlist(product.id)}
-//             onExpand={() => setSelected(product)}
-//           />
-//         ))}
-//       </div>
-
-//       <ProductModal product={selected} onClose={() => setSelected(null)} />
-//     </>
-//   );
-// }
-
-// export default Shop;
-
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Search, X, ShoppingBag } from "lucide-react";
 import ProductCard from "../ProductCard";
 import ProductModal from "../ProductModal";
 import ProductSkeleton from "../ProductSkeleton";
+import { EmptyState, ErrorNotice } from "../PageBits";
 import { useAuth } from "../auth/useAuth";
 import { useFirestoreCollection } from "../hooks/useFirestoreCollection";
 import { mapFirestoreProduct } from "../productUtils";
+import { isOnSale } from "../saleUtils";
 
 function Shop({
   wishlist,
@@ -94,66 +18,120 @@ function Shop({
 }) {
   const [selected, setSelected] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const { user, loading: authLoading, isConfigured } = useAuth();
+  const [filter, setFilter] = useState("all"); /* "all" or "sale" */
+  const { isConfigured } = useAuth();
   const {
     documents,
     loading: productsLoading,
     error,
-  } = useFirestoreCollection("products", Boolean(user));
+  } = useFirestoreCollection("products", true);
   const products = documents.map(mapFirestoreProduct);
-  const loading = authLoading || (Boolean(user) && productsLoading);
+  const loading = productsLoading;
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredProducts = normalizedQuery
+
+  /* First the search, then the All / On sale filter */
+  const searchedProducts = normalizedQuery
     ? products.filter((product) =>
         [product.name, product.brand, product.product_id, product.id, product.description]
           .some((value) => String(value ?? "").toLowerCase().includes(normalizedQuery)),
       )
     : products;
+  const filteredProducts =
+    filter === "sale" ? searchedProducts.filter(isOnSale) : searchedProducts;
 
   return (
     <>
-      <input
-        type="search"
-        aria-label="Search products"
-        placeholder="Search products by name or brand..."
-        value={searchQuery}
-        onChange={(event) => setSearchQuery(event.target.value)}
-        className="mx-auto mb-4 block w-full max-w-5xl rounded bg-white p-2"
-      />
+      
+      <div className="mx-auto mb-6 flex max-w-5xl items-center gap-3">
+        <div className="relative flex-1">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+          />
+          <input
+            type="search"
+            aria-label="Search products"
+            placeholder="Search products by name or brand..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="block w-full rounded-md border border-neutral-200 bg-white py-2.5 pl-10 pr-10 text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-neutral-900"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-neutral-400 transition hover:text-neutral-900"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        {/* All / On sale toggle */}
+        <div
+          role="group"
+          aria-label="Filter products"
+          className="flex shrink-0 overflow-hidden rounded-md border border-neutral-200 text-sm font-medium"
+        >
+          <button
+            type="button"
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+            className={`cursor-pointer px-4 py-2.5 transition ${
+              filter === "all"
+                ? "bg-neutral-900 text-white"
+                : "bg-white text-neutral-600 hover:bg-neutral-100"
+            }`}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            aria-pressed={filter === "sale"}
+            onClick={() => setFilter("sale")}
+            className={`cursor-pointer border-l border-neutral-200 px-4 py-2.5 transition ${
+              filter === "sale"
+                ? "bg-neutral-900 text-white"
+                : "bg-white text-neutral-600 hover:bg-neutral-100"
+            }`}
+          >
+            On sale
+          </button>
+        </div>
+      </div>
 
       {wishlistReadError && (
-        <p role="alert" className="mx-auto mb-4 max-w-5xl text-red-100">
-          Could not load wishlist: {wishlistReadError}
-        </p>
+        <ErrorNotice>Could not load wishlist: {wishlistReadError}</ErrorNotice>
       )}
       {wishlistActionError && (
-        <p role="alert" className="mx-auto mb-4 max-w-5xl text-red-100">
-          Wishlist update failed: {wishlistActionError}
-        </p>
+        <ErrorNotice>Wishlist update failed: {wishlistActionError}</ErrorNotice>
       )}
 
       {!isConfigured ? (
-        <p className="mx-auto max-w-5xl text-white">
+        <EmptyState icon={ShoppingBag} title="Firebase is not configured">
           Configure Firebase to load products and prices.
-        </p>
+        </EmptyState>
       ) : loading ? (
         <ProductSkeleton />
-      ) : !user ? (
-        <p className="mx-auto max-w-5xl text-white">
-          <Link to="/login" className="underline">Sign in with Google</Link> to load products and prices.
-        </p>
+  
       ) : error ? (
-        <p role="alert" className="mx-auto max-w-5xl text-red-100">
-          Could not load products: {error.message}
-        </p>
+        <ErrorNotice>Could not load products: {error.message}</ErrorNotice>
       ) : products.length === 0 ? (
-        <p className="mx-auto max-w-5xl text-white">
+        <EmptyState icon={ShoppingBag} title="No products yet">
           No products found in the Firestore products collection.
-        </p>
+        </EmptyState>
       ) : filteredProducts.length === 0 ? (
-        <p role="status" className="mx-auto max-w-5xl text-white">
-          No products match "{searchQuery.trim()}".
-        </p>
+        filter === "sale" && !normalizedQuery ? (
+          <EmptyState icon={ShoppingBag} title="Nothing on sale right now">
+            Price drops from the last 7 days show up here.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Search} title="No results">
+            Nothing matches "{searchQuery.trim()}"
+            {filter === "sale" ? " in sale items" : ""}. Try a different word.
+          </EmptyState>
+        )
       ) : (
         <div className="mx-auto grid max-w-5xl grid-cols-4 gap-4">
           {filteredProducts.map((product) => (

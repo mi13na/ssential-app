@@ -1,7 +1,7 @@
 import Settings from "./pages/Settings";
 import { useState } from "react";
 import { deleteDoc, doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useNavigate } from "react-router-dom";
 import Layout from "./Layout";
 import ProtectedRoute from "./ProtectedRoute";
 import Shop from "./pages/Shop";
@@ -14,7 +14,8 @@ import { deleteMyAccount } from "./auth/deleteAccount";
 
 function App() {
   const [wishlistActionError, setWishlistActionError] = useState("");
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const {
     documents: wishlistEntries,
     loading: wishlistLoading,
@@ -28,8 +29,18 @@ function App() {
 
   async function toggleWishlist(product) {
     setWishlistActionError("");
-    if (!user || !db) {
-      setWishlistActionError("Sign in to save products to your wishlist.");
+
+    /* Still checking whether someone is signed in: do nothing yet */
+    if (authLoading) return;
+
+    /* Signed out: send them to the sign-in page */
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+
+    if (!db) {
+      setWishlistActionError("Firebase is not configured.");
       return;
     }
 

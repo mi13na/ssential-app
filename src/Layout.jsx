@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import Spinner from "./Spinner";
 import Collage from "./Collage";
@@ -11,7 +11,7 @@ function Layout({ wishlist = [], toggleWishlist }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const [signInError, setSignInError] = useState("");
   const { user, loading, authError, signOut, isConfigured } = useAuth();
-
+  const onSettings = useLocation().pathname === "/settings";
   async function handleAuth(action) {
     setSignInError("");
     try {
@@ -127,7 +127,11 @@ function Layout({ wishlist = [], toggleWishlist }) {
       </aside>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="relative w-[30%] overflow-hidden border-r border-neutral-200 bg-white">
+            <aside
+              className={`relative w-[30%] overflow-hidden border-r border-neutral-200 bg-white ${
+                onSettings ? "hidden" : ""
+              }`}
+            >
             <Collage wishlist={wishlist} toggleWishlist={toggleWishlist} />
           </aside>
 
