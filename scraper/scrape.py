@@ -261,26 +261,50 @@ def scrape(driver: Driver, data):
             new_price = float(product_data["offers"]["price"])
             new_currency = product_data["offers"]["priceCurrency"]
 
-            # Preserve previous price-drop date
+            # # Preserve previous price-drop date
+            # price_dropped_at = saved_data.get("last_price_drop_at")
+
+            # # Check whether the price decreased
+            # if (
+            #     old_price is not None
+            #     and saved_data.get("currency") == new_currency
+            #     and new_price < float(old_price)
+            # ):
+            #     price_dropped_at = datetime.now(
+            #         ZoneInfo("America/New_York")
+            #     ).isoformat()
+
+            #     # Save price-drop event
+            #     save_price_drop(
+            #         product_doc.reference,
+            #         float(old_price),
+            #         new_price,
+            #         price_dropped_at
+            #     )
+
+            # Keep the existing drop info unless the price changes
             price_dropped_at = saved_data.get("last_price_drop_at")
+            previous_price = saved_data.get("previous_price")
 
-            # Check whether the price decreased
-            if (
-                old_price is not None
-                and saved_data.get("currency") == new_currency
-                and new_price < float(old_price)
-            ):
-                price_dropped_at = datetime.now(
-                    ZoneInfo("America/New_York")
-                ).isoformat()
+            if old_price is not None and saved_data.get("currency") == new_currency:
+                if new_price < float(old_price):
+                    # price went down: remember the old price for the badge
+                    previous_price = float(old_price)
+                    price_dropped_at = datetime.now(
+                        ZoneInfo("America/New_York")
+                    ).isoformat()
 
-                # Save price-drop event
-                save_price_drop(
-                    product_doc.reference,
-                    float(old_price),
-                    new_price,
-                    price_dropped_at
-                )
+                    # Save price-drop event
+                    save_price_drop(
+                        product_doc.reference,
+                        float(old_price),
+                        new_price,
+                        price_dropped_at
+                    )
+                elif new_price > float(old_price):
+                    # price went back up: no more badge
+                    previous_price = None
+                    price_dropped_at = None
 
             # Create updated product dictionary
             product = {
@@ -288,7 +312,8 @@ def scrape(driver: Driver, data):
                 "brand": product_data["brand"]["name"],
                 "name": product_data["name"],
                 "displayed_price": product_data["offers"]["price"],
-                "last_price_drop_at": price_dropped_at,
+                #"last_price_drop_at": price_dropped_at,
+                                "previous_price": previous_price if previous_price is not None else firestore.DELETE_FIELD,
                 "currency": new_currency,
                 "product_url": product_data["url"],
                 "image_url": image_url(product_data),
