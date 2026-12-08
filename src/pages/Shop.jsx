@@ -12,9 +12,12 @@ import { isOnSale } from "../saleUtils";
 
 function Shop({
   wishlist,
+  wishlistEntries,
   wishlistReadError,
   wishlistActionError,
+  wishlistActionNotice,
   toggleWishlist,
+  toggleNotification,
 }) {
   const [selected, setSelected] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -107,6 +110,11 @@ function Shop({
       {wishlistActionError && (
         <ErrorNotice>Wishlist update failed: {wishlistActionError}</ErrorNotice>
       )}
+      {wishlistActionNotice && (
+        <p role="status" className="mx-auto mb-4 max-w-5xl text-sm text-green-700">
+          {wishlistActionNotice}
+        </p>
+      )}
 
       {!isConfigured ? (
         <EmptyState icon={ShoppingBag} title="Firebase is not configured">
@@ -139,7 +147,12 @@ function Shop({
               key={product.id}
               product={product}
               isWishlisted={wishlist.includes(product.id)}
+              notificationEnabled={
+                wishlistEntries?.find((entry) => entry.id === product.id)?.notify === true &&
+                wishlistEntries?.find((entry) => entry.id === product.id)?.notification_consent_at != null
+              }
               onToggleWishlist={() => toggleWishlist(product)}
+              onToggleNotification={() => toggleNotification(product)}
               onExpand={() => setSelected(product)}
             />
           ))}

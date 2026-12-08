@@ -1,6 +1,6 @@
 import Settings from "./pages/Settings";
 import { useState } from "react";
-import { deleteDoc, doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { deleteDoc, deleteField, doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { Routes, Route, useNavigate } from "react-router-dom";
 import Layout from "./Layout";
 import ProtectedRoute from "./ProtectedRoute";
@@ -12,8 +12,13 @@ import { db } from "./firebase";
 import { useFirestoreCollection } from "./hooks/useFirestoreCollection";
 import { deleteMyAccount } from "./auth/deleteAccount";
 
+function hasEmailAlertConsent(entry) {
+  return entry?.notify === true && entry.notification_consent_at != null;
+}
+
 function App() {
   const [wishlistActionError, setWishlistActionError] = useState("");
+  const [wishlistActionNotice, setWishlistActionNotice] = useState("");
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const {
@@ -29,6 +34,7 @@ function App() {
 
   async function toggleWishlist(product) {
     setWishlistActionError("");
+    setWishlistActionNotice("");
 
     /* Still checking whether someone is signed in: do nothing yet */
     if (authLoading) return;
@@ -66,9 +72,43 @@ function App() {
         await setDoc(wishlistDocument, {
           saved_at: serverTimestamp(),
           saved_price: savedPrice,
-          notify: true,
+          notify: false,
+          product_id: productId,
         });
       }
+    } catch (error) {
+      setWishlistActionError(error.message);
+    }
+  }
+
+  async function toggleNotification(product) {
+    setWishlistActionError("");
+    setWishlistActionNotice("");
+    if (!user || !db) {
+      setWishlistActionError("Sign in to update notification preferences.");
+      return;
+    }
+
+    const productId = String(product.product_id ?? product.id ?? "");
+    const entry = wishlistEntries.find((item) => item.id === productId);
+    if (!productId || !entry) return;
+    const enableAlerts = !hasEmailAlertConsent(entry);
+
+    try {
+      await setDoc(
+        doc(db, "users", user.uid, "wishlist", productId),
+        {
+          notify: enableAlerts,
+          product_id: productId,
+          notification_consent_at: enableAlerts ? serverTimestamp() : deleteField(),
+        },
+        { merge: true },
+      );
+      setWishlistActionNotice(
+        enableAlerts
+          ? "Price-drop email alerts enabled for this item."
+          : "Price-drop email alerts disabled for this item.",
+      );
     } catch (error) {
       setWishlistActionError(error.message);
     }
@@ -87,16 +127,19 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
             <Route
-        element={<Layout wishlist={wishlist} toggleWishlist={toggleWishlist} />}
+              element={<Layout wishlist={wishlist} toggleWishlist={toggleWishlist} />}
       >
         <Route
           path="/"
           element={
             <Shop
               wishlist={wishlist}
+              wishlistEntries={wishlistEntries}
               wishlistReadError={wishlistReadError}
               wishlistActionError={wishlistActionError}
+              wishlistActionNotice={wishlistActionNotice}
               toggleWishlist={toggleWishlist}
+              toggleNotification={toggleNotification}
             />
           }
         />
@@ -118,7 +161,9 @@ function App() {
                 wishlistLoading={wishlistLoading}
                 wishlistReadError={wishlistReadError}
                 wishlistActionError={wishlistActionError}
+                wishlistActionNotice={wishlistActionNotice}
                 toggleWishlist={toggleWishlist}
+                toggleNotification={toggleNotification}
               />
             }
           />
