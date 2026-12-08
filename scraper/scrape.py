@@ -1,8 +1,22 @@
+import base64
+import binascii
 import json
+import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import random
+
+from dotenv import load_dotenv
+
+SCRAPER_DIR = Path(__file__).resolve().parent
+load_dotenv(SCRAPER_DIR / ".env")
+
+from notifications import (
+    notify_wishlist_lowest_price,
+    process_price_drop,
+    retry_pending_notification_events,
+)
 
 # import botasaurus tools
 from botasaurus.browser import browser, Driver
@@ -15,15 +29,38 @@ import firebase_admin
 from firebase_admin import credentials
 from firebase_admin import firestore
 
-SCRAPER_DIR = Path(__file__).resolve().parent
-
-cred = credentials.Certificate(SCRAPER_DIR / 'ssentialServiceKey.json')
+service_account_b64 = os.getenv("FIREBASE_SERVICE_ACCOUNT_B64")
+if service_account_b64:
+    try:
+        service_account_json = base64.b64decode(
+            service_account_b64,
+            validate=True,
+        ).decode("utf-8")
+        cred = credentials.Certificate(json.loads(service_account_json))
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(
+            "FIREBASE_SERVICE_ACCOUNT_B64 must contain base64-encoded "
+            "Firebase Admin service-account JSON."
+        ) from error
+else:
+    credential_file = SCRAPER_DIR / "ssentialServiceKey.json"
+    if not credential_file.is_file():
+        raise FileNotFoundError(
+            "Firebase Admin credentials are missing. Set FIREBASE_SERVICE_ACCOUNT_B64 "
+            "in scraper/.env or add scraper/ssentialServiceKey.json."
+        )
+    cred = credentials.Certificate(credential_file)
 
 # initialize. make app point to database
 firebase_admin.initialize_app(cred)
 
 # object we use to communicate with firestore
 db = firestore.client()
+
+try:
+    retry_pending_notification_events(db)
+except Exception as error:
+    print(f"Could not load pending notifications: {type(error).__name__}")
 
 # find product url json file and product data json file
 URLS_FILE = SCRAPER_DIR / "product_urls.json"
@@ -72,10 +109,27 @@ def save_price_history(doc_ref, product):
         "scraped_at": product["scraped_at"]
     })
 
-def save_price_drop(doc_ref, old_price, new_price, price_changed_at):
+
+def check_lowest_price_notifications(product):
+    try:
+        result = notify_wishlist_lowest_price(db, product)
+        if result["sent"] or result["failed"]:
+            print(
+                f"Lowest-price email submissions for {product['product_id']}: "
+                f"{result['sent']} sent, {result['failed']} failed."
+            )
+    except Exception as error:
+        print(
+            f"Could not check lowest-price notifications for "
+            f"{product['product_id']}: {type(error).__name__}"
+        )
+
+
+def save_price_drop(doc_ref, old_price, new_price, price_changed_at, currency):
     doc_ref.collection("priceDrops").add({
         "old_price": old_price,
         "new_price": new_price,
+        "currency": currency,
         "price_changed_at": price_changed_at
     })
 
@@ -83,7 +137,12 @@ def save_price_drop(doc_ref, old_price, new_price, price_changed_at):
 # headless=False means you can see the browser
 # raise_exception + close_on_crash: on an error, exit with a failure instead of
 # pausing for Enter, so run_daily.sh sees it failed and retries on the next trigger
-@browser(headless=False, output=None, raise_exception=True, close_on_crash=True)
+@browser(
+    headless=os.getenv("SCRAPER_HEADLESS", "false").lower() == "true",
+    output=None,
+    raise_exception=True,
+    close_on_crash=True,
+)
 def scrape(driver: Driver, data):
 
     # FIRST PATHWAY: UPLOAD FIRST TIME
@@ -199,6 +258,7 @@ def scrape(driver: Driver, data):
 
             # Add today's price to the price history
             save_price_history(doc_ref, product)
+            check_lowest_price_notifications(product)
 
         print("Uploaded products to Firestore!")
 
@@ -257,9 +317,19 @@ def scrape(driver: Driver, data):
                 print("No product data found on page. Skipping.")
                 continue
 
-            # Get updated price and currency
-            new_price = float(product_data["offers"]["price"])
-            new_currency = product_data["offers"]["priceCurrency"]
+            # Normalize and validate prices before comparing currencies or sending alerts.
+            try:
+                old_currency = str(saved_data.get("currency") or "").upper()
+                new_currency = str(product_data["offers"]["priceCurrency"] or "").upper()
+                new_price = float(product_data["offers"]["price"])
+                old_price = float(old_price) if old_price is not None else None
+            except (KeyError, TypeError, ValueError):
+                print(f"Invalid price data for product {product_id}. Skipping.")
+                continue
+
+            if not (new_currency and new_price > 0):
+                print(f"Price or currency is missing or invalid for product {product_id}. Skipping.")
+                continue
 
             # # Preserve previous price-drop date
             # price_dropped_at = saved_data.get("last_price_drop_at")
@@ -285,11 +355,13 @@ def scrape(driver: Driver, data):
             # Keep the existing drop info unless the price changes
             price_dropped_at = saved_data.get("last_price_drop_at")
             previous_price = saved_data.get("previous_price")
+            price_drop_detected = False
 
-            if old_price is not None and saved_data.get("currency") == new_currency:
-                if new_price < float(old_price):
+            if old_price is not None and old_price > 0 and old_currency == new_currency:
+                if new_price < old_price:
+                    price_drop_detected = True
                     # price went down: remember the old price for the badge
-                    previous_price = float(old_price)
+                    previous_price = old_price
                     price_dropped_at = datetime.now(
                         ZoneInfo("America/New_York")
                     ).isoformat()
@@ -297,11 +369,35 @@ def scrape(driver: Driver, data):
                     # Save price-drop event
                     save_price_drop(
                         product_doc.reference,
-                        float(old_price),
+                        old_price,
                         new_price,
-                        price_dropped_at
+                        price_dropped_at,
+                        new_currency,
                     )
-                elif new_price > float(old_price):
+                    try:
+                        notification_result = process_price_drop(
+                            db,
+                            {
+                                "product_id": product_id,
+                                "brand": product_data["brand"]["name"],
+                                "name": product_data["name"],
+                                "product_url": product_data["url"],
+                                "image_url": image_url(product_data),
+                                "currency": new_currency,
+                                "price_changed_at": price_dropped_at,
+                            },
+                            old_price,
+                            new_price,
+                        )
+                        if notification_result["sent"] or notification_result["failed"]:
+                            print(
+                                f"Price-drop email submissions for {product_id}: "
+                                f"{notification_result['sent']} sent, "
+                                f"{notification_result['failed']} failed."
+                            )
+                    except Exception as error:
+                        print(f"Could not process price-drop notifications for {product_id}: {error}")
+                elif new_price > old_price:
                     # price went back up: no more badge
                     previous_price = None
                     price_dropped_at = None
@@ -344,6 +440,8 @@ def scrape(driver: Driver, data):
 
             # Save daily price history
             save_price_history(doc_ref, product)
+            if not price_drop_detected:
+                check_lowest_price_notifications(product)
 
             updated_count += 1
 

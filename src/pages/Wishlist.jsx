@@ -12,7 +12,9 @@ function Wishlist({
   wishlistLoading,
   wishlistReadError,
   wishlistActionError,
+  wishlistActionNotice,
   toggleWishlist,
+  toggleNotification,
 }) {
   const [selected, setSelected] = useState(null);
   const { user, loading: authLoading, isConfigured } = useAuth();
@@ -34,7 +36,11 @@ function Wishlist({
 
   return (
     <>
-      <h2 className="mx-auto mb-4 max-w-5xl text-2xl font-bold text-white">Wishlist</h2>
+      <h2 className="mx-auto mb-2 max-w-5xl text-2xl font-bold text-neutral-900">Wishlist</h2>
+      <p className="mx-auto mb-4 max-w-5xl text-sm text-neutral-600">
+        Alerts are off by default. Turn on a saved item’s bell for an email if it is at its lowest
+        recorded price on the next scrape, and for future price drops.
+      </p>
 
       {!isConfigured ? (
         <p className="mx-auto max-w-5xl text-white">
@@ -57,8 +63,13 @@ function Wishlist({
       ) : (
         <>
           {wishlistActionError && (
-            <p role="alert" className="mx-auto mb-4 max-w-5xl text-red-100">
+            <p role="alert" className="mx-auto mb-4 max-w-5xl text-red-700">
               Wishlist update failed: {wishlistActionError}
+            </p>
+          )}
+          {wishlistActionNotice && (
+            <p role="status" className="mx-auto mb-4 max-w-5xl text-sm text-green-700">
+              {wishlistActionNotice}
             </p>
           )}
           {savedProducts.length === 0 ? (
@@ -73,6 +84,11 @@ function Wishlist({
                   product={product}
                   isWishlisted
                   onToggleWishlist={() => toggleWishlist(product)}
+                  notificationEnabled={
+                    product.wishlistEntry?.notify === true &&
+                    product.wishlistEntry?.notification_consent_at != null
+                  }
+                  onToggleNotification={() => toggleNotification(product)}
                   onExpand={() => setSelected(product)}
                 />
               ))}
