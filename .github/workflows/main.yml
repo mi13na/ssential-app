@@ -2,12 +2,8 @@ name: SSENSE Product Scraper
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 13 * * *"
   workflow_dispatch:
-
-concurrency:
-  group: ssential-scraper
-  cancel-in-progress: false
 
 jobs:
   scrape:
@@ -41,8 +37,4 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > ssentialServiceKey.json
 
       - name: Run scraper
-        env:
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
-          SCRAPER_HEADLESS: "true"
         run: python scrape.py

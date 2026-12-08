@@ -1,15 +1,8 @@
-import { Bell, BellOff, Bookmark, Maximize2 } from "lucide-react";
+import { Bookmark, Maximize2 } from "lucide-react";
 import { formatProductPrice } from "./productUtils";
 import { isOnSale } from "./saleUtils";
 
-function ProductCard({
-  product,
-  isWishlisted,
-  onToggleWishlist,
-  onToggleNotification,
-  notificationEnabled,
-  onExpand,
-}) {
+function ProductCard({ product, isWishlisted, onToggleWishlist, onExpand }) {
   const hasPriceDrop = isOnSale(product);
   const hasOldPrice = product.previous_price != null;
 
@@ -43,19 +36,6 @@ function ProductCard({
           <span className="absolute left-2 top-2 rounded bg-green-600 px-2 py-1 text-xs font-semibold text-white">
             Price drop
           </span>
-        )}
-
-        {isWishlisted && onToggleNotification && (
-          <button
-            type="button"
-            onClick={onToggleNotification}
-            aria-label={notificationEnabled ? "Disable price-drop email alerts" : "Enable price-drop email alerts"}
-            aria-pressed={notificationEnabled}
-            title={notificationEnabled ? "Email price-drop alerts on" : "Email price-drop alerts off"}
-            className="absolute right-2 top-2 z-10 cursor-pointer rounded-full bg-white p-2 text-neutral-800 shadow transition-transform hover:scale-110"
-          >
-            {notificationEnabled ? <Bell size={18} fill="currentColor" /> : <BellOff size={18} />}
-          </button>
         )}
 
         <div className="absolute inset-0 flex items-center justify-center gap-4 bg-neutral-700/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100">

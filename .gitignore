@@ -1,6 +1,5 @@
 # Firebase credentials
 scraper/ssentialServiceKey.json
-scraper/.env
 
 # Local environment variables
 .env*
@@ -10,7 +9,6 @@ scraper/.env
 .DS_Store
 **/.DS_Store
 node_modules/
-.venv/
 
 # Python cache files
 __pycache__/
